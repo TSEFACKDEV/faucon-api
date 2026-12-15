@@ -1,0 +1,48 @@
+name: Deploy production — API
+
+# Chaque push sur main déploie automatiquement la dernière version de l'API
+# sur le VPS de production (Contabo 77.216.226.166) : migrations Prisma,
+# build TypeScript puis rechargement PM2.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Déployer l'API sur le VPS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Déploiement SSH (pull + migrate + build + reload PM2)
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          : "${VPS_HOST:?secret VPS_HOST manquant}"
+          : "${VPS_USER:?secret VPS_USER manquant}"
+          : "${VPS_SSH_KEY:?secret VPS_SSH_KEY manquant}"
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/faucon_deploy"
+          chmod 600 "$HOME/.ssh/faucon_deploy"
+          ssh-keyscan -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
+          ssh -i "$HOME/.ssh/faucon_deploy" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$VPS_USER@$VPS_HOST" 'bash /home/faucon/scripts/deploy-api.sh'
+
+      - name: Vérification post-déploiement
+        run: |
+          set -euo pipefail
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS --max-time 15 https://faucon.77.216.226.166.sslip.io/api/health | grep -q '"status":"OK"'; then
+              echo "API en ligne"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "API indisponible après déploiement"
+          exit 1
