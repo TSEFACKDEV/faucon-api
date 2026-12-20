@@ -1,0 +1,28 @@
+name: Ops — maintenance VPS (temporaire)
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "Commande shell à exécuter sur le VPS"
+        required: true
+        type: string
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          REMOTE_CMD: ${{ inputs.command }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/faucon_deploy"
+          chmod 600 "$HOME/.ssh/faucon_deploy"
+          ssh-keyscan -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts" 2>/dev/null
+          printf '%s\n' "$REMOTE_CMD" | ssh -i "$HOME/.ssh/faucon_deploy" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$VPS_USER@$VPS_HOST" 'bash -s'
