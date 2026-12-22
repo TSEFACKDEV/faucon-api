@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           for i in 1 2 3 4 5 6 7 8 9 10; do
-            if curl -fsS --max-time 15 https://faucon.duckdns.org:8443/api/health | grep -q '"status":"OK"'; then
+            if curl -fsS --max-time 15 https://faucon.duckdns.org/api/health | grep -q '"status":"OK"'; then
               echo "API en ligne"
               exit 0
             fi

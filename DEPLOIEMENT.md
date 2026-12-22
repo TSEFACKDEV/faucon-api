@@ -3,7 +3,7 @@
 **Tout push sur `main` est déployé automatiquement en production** par
 `.github/workflows/deploy-production.yml`.
 
-- Production : <https://faucon.duckdns.org:8443/api> (`/api/health`)
+- Production : <https://faucon.duckdns.org/api> (`/api/health`)
 - Workflow : GitHub Actions → SSH (`faucon@77.216.226.166`) →
   `/home/faucon/scripts/deploy-api.sh` → `git reset --hard origin/main`,
   `npm ci`, `npx prisma migrate deploy`, `npm run build`,
@@ -15,7 +15,7 @@
 
 Variables de production (fichier `/home/faucon/faucon-api/.env`, non
 versionné) : `NODE_ENV=production`, `PORT=3000`, `DATABASE_URL` PostgreSQL
-local, `CORS_ORIGIN=https://faucon.duckdns.org:8443`, plus les secrets
+local, `CORS_ORIGIN=https://faucon.duckdns.org,https://faucon.duckdns.org:8443`, plus les secrets
 JWT, provisioning, SMTP et MQTT.
 
 Rollback : `git revert <sha>` + push sur `main` (les migrations ne sont pas
